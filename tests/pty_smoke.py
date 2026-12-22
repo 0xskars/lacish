@@ -58,6 +58,9 @@ class Session:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', height, width, 0, 0))
             os.chdir(cwd)
             os.execve('/bin/sh', ['/bin/sh', '-c', '''
+                # This non-interactive supervisor shares the foreground process
+                # group. Catch SIGINT here; exec resets it for Lacish and its child.
+                trap ':' INT
                 initial=$(stty -g)
                 before=$PWD
                 "$LACISH" || exit 81
