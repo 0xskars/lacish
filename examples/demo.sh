@@ -1,41 +1,46 @@
 #!/bin/sh
-# Run from the source directory after cargo build --locked --release.
+# Run after cargo build --locked --release. Requires Git and Python 3, not OMP.
 set -eu
-lacish="$PWD/target/release/lacish"
+examples=$(CDPATH='' cd "$(dirname "$0")" && pwd)
+lacish=${LACISH_BIN:-"$examples/../target/release/lacish"}
 if [ ! -x "$lacish" ]; then
     echo 'Build first: cargo build --locked --release' >&2
     exit 1
 fi
-if [ -n "${LACISH_DEMO_ROOT:-}" ]; then
-    root=$LACISH_DEMO_ROOT
-else
-    root=$(mktemp -d "${TMPDIR:-/tmp}/lacish-demo.XXXXXXXX")
-    trap 'rm -rf "$root"' EXIT
-fi
-mkdir -p "$root"
+git=$(command -v git) || { echo 'Git is required' >&2; exit 1; }
+command -v python3 >/dev/null || { echo 'Python 3 is required' >&2; exit 1; }
+root=$(mktemp -d "${TMPDIR:-/tmp}/lacish.XXXXXXXX")
+trap 'rm -rf "$root"' EXIT
 export LACISH_HOME="$root/library"
-mkdir -p "$root/northstar/tools" "$root/harbor" "$root/Downloads"
-printf 'Northstar Studio\n' > "$root/northstar/project.txt"
-printf 'invoice,total\nINV-1042,128.50\nINV-1048,72.00\nINV-1051,249.50\n' > "$root/northstar/invoices.csv"
-printf 'Harbor Goods\n' > "$root/harbor/project.txt"
-printf 'invoice,total\nINV-2081,315.00\nINV-2084,86.25\n' > "$root/harbor/invoices.csv"
-cd "$root/northstar"
-cat > 'tools/invoice summary.sh' <<'SCRIPT'
-#!/bin/sh
-set -eu
-project=$(cat project.txt)
-awk -F, -v project="$project" '
-    NR > 1 { count++; total += $2 }
-    END {
-        printf "Project: %s\nInvoices: %d\nTotal: $%.2f\n", project, count, total
-    }
-' invoices.csv
-SCRIPT
-"$lacish" add 'tools/invoice summary.sh' -i sh -n 'Invoice summary' \
-    -t fin:mint,month:sky --project 'Northstar' --project-color sky \
-    --notes 'Review invoices.' >/dev/null
-"$lacish" add 'tools/invoice summary.sh' -i sh -n 'Invoice summary' \
-    -t fin:mint,wh:rose --project 'Harbor' --project-color lilac \
-    --notes 'Check wholesale.' --cwd "$root/harbor" >/dev/null
+mkdir "$root/examples" "$root/Downloads"
+cp "$examples/codex-usage.py" "$examples/git-status.sh" "$root/examples/"
+
+# Never let a caller's Git worktree or index redirect the demo's staged change.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_PAGER=cat
+for repo in api web; do
+    git init -q --template= "$root/$repo"
+done
+git -C "$root/api" symbolic-ref HEAD refs/heads/feature/health
+printf '%s\n' 'routes = {"GET /health": "ok"}' > "$root/api/routes.py"
+git -C "$root/api" add routes.py
+git -C "$root/web" symbolic-ref HEAD refs/heads/fix/navigation
+printf '%s\n' '<nav><a href="/">Home</a></nav>' > "$root/web/index.html"
+
+add() {
+    "$lacish" add "$@" >/dev/null
+}
+add "$root/examples/codex-usage.py" -i python3 -n 'Codex usage' \
+    --cwd "$root/examples" --project OMP --project-color mint -t 'quota:sky,demo:amber' \
+    --notes 'omp usage --provider openai-codex' \
+    -d 'Offline sample. Rank by 5h remaining; show weekly quota and both resets.' -- --demo
+add "$root/examples/git-status.sh" -i sh -n 'Git status' --cwd "$root/api" \
+    --project Server --project-color sky -t 'git:mint,api:sky' --notes 'Inspect staged changes.'
+add "$root/examples/git-status.sh" -i sh -n 'Git status' --cwd "$root/web" \
+    --project Client --project-color lilac -t 'git:mint,web:lilac' --notes 'Inspect new files.'
+add "$git" -n 'Staged diff' --cwd "$root/api" -t 'review:amber' -- diff --cached
+add "$git" -n 'Find routes' --cwd "$root/api" -t 'search:sky' -- grep -n GET -- '*.py'
+add "$git" -n 'Untracked files' --cwd "$root/web" -t 'review:amber' -- ls-files --others --exclude-standard
+
 cd "$root/Downloads"
 "$lacish"

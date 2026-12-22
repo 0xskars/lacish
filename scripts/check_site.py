@@ -12,7 +12,10 @@ EXPECTED_ROUTES = (
     "/", "/docs/", "/docs/install/", "/docs/library/",
     "/docs/cli/", "/docs/agents/", "/install.sh", "/install.ps1",
 )
-EXPECTED_ASSETS = ("/media/library.png", "/media/detail.png", "/media/demo.mp4")
+EXPECTED_ASSETS = (
+    "/logo.svg", "/wordmark.svg", "/media/library.png", "/media/detail.png",
+    "/media/demo.mp4", "/media/space-grotesk.woff2", "/media/space-grotesk.LICENSE",
+)
 SITE_HOST = "lacish.raffless.tech"
 
 
@@ -66,6 +69,12 @@ def main() -> int:
         relative = source.relative_to(ROOT)
         for kind, raw in parser.references:
             parts = urlsplit(raw)
+            if parts.hostname == "github.com" and parts.path.startswith("/0xskars/lacish/blob/main/"):
+                relative_path = unquote(parts.path.removeprefix("/0xskars/lacish/blob/main/"))
+                target = (ROOT.parent / relative_path).resolve()
+                if not target.is_relative_to(ROOT.parent) or not target.is_file():
+                    failures.append(f"{relative}: missing GitHub file: {raw}")
+                continue
             if parts.scheme or parts.netloc:
                 if parts.scheme in ("http", "https") and parts.hostname == SITE_HOST:
                     path = unquote(parts.path)

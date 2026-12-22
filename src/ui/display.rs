@@ -127,10 +127,10 @@ mod tests {
     #[test]
     fn shared_leaf_keeps_the_distinct_parent_even_after_filtering() {
         let entries: Vec<Entry> = [
-            "/root/west/store",
-            "/root/east/store",
-            "/root/west/store",
-            "/root/shop",
+            "/root/main/api",
+            "/root/fork/api",
+            "/root/main/api",
+            "/root/cli",
         ]
         .iter()
         .map(|cwd| {
@@ -141,7 +141,7 @@ mod tests {
         .collect();
         assert_eq!(
             directories(&entries),
-            ["…/west/store", "…/east/store", "…/west/store", "…/shop"]
+            ["…/main/api", "…/fork/api", "…/main/api", "…/cli"]
         );
     }
 
@@ -151,6 +151,6 @@ mod tests {
         let lines = chunks(text, 8);
         assert!(lines.iter().all(|line| line.width() <= 8));
         assert_eq!(lines.concat(), text);
-        assert_eq!(clip("工具商店", 5), "工具…");
+        assert_eq!(clip("工具配置", 5), "工具…");
     }
 }

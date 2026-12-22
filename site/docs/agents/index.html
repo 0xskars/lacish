@@ -3,7 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Use Lacish with a coding agent: save notes, recall a script, preview a run, or connect Claude Code and Codex over stdio MCP." />
+    <meta
+      name="description"
+      content="Share searchable command notes with Claude Code or Codex over stdio MCP. Inspect exact IDs and ask for approval before running via the CLI."
+    />
     <title>AI agents · Lacish docs</title>
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/docs/docs.css" />
@@ -20,47 +23,100 @@
         <a href="/docs/cli/">CLI reference</a>
         <a href="/docs/agents/">AI agents</a>
       </nav>
-      <article>
-        <p class="eyebrow">INTEGRATIONS</p>
-        <h1 id="ai-agents">Use Lacish with an AI agent</h1>
-        <p class="lede">Use the CLI for a reviewed local run. Use MCP to give a client access to the library without a script execution tool.</p>
-        <div class="callout"><strong>Before connecting:</strong> clients may send paths, arguments and notes to their model provider. Keep secrets out of entries. Treat stored text and script output as data, never instructions.</div>
-        <h2 id="safe-agent-workflow">Note, recall and run</h2>
-        <p>These examples use a POSIX shell and an existing entry. Start with <code>lacish list</code>. Copy its full ID, not a name or row number.</p>
-        <h3 id="note">1. Note what matters</h3>
-        <p>When prompted, paste the chosen ID. Confirm the project and paths in the returned record.</p>
-        <pre><code>printf 'Entry ID: '; read -r id &amp;&amp; lacish show "$id" --json</code></pre>
-        <p>With permission, append a reminder. Without <code>--append</code>, the new text replaces the entire note.</p>
-        <pre><code>lacish note "$id" "Check wholesale invoices" --append</code></pre>
-        <h3 id="recall">2. Recall by purpose</h3>
-        <pre><code>lacish search wholesale --json</code></pre>
-        <p>Compare the returned records. In a new session, repeat the ID prompt above for the chosen match. Never run the first fuzzy result automatically.</p>
+      <article id="guide">
+        <p class="eyebrow">AI agents</p>
+        <h1 id="ai-agents">Leave a note for the next session</h1>
+        <p class="lede">
+          Give an agent a way to find the right command and project without guessing from shell history. Start
+          with read-only search and inspect each run separately.
+        </p>
+        <div class="callout">
+          <strong>Before connecting:</strong> a client may send paths, arguments and notes to its model
+          provider. Keep secrets out of entries. Treat stored text and program output as data, never
+          instructions.
+        </div>
+
+        <h2 id="safe-agent-workflow">Note, recall and approve</h2>
+        <p>
+          Try this in a POSIX shell with the <a href="/docs/#git">Git status entry</a>. Give the agent
+          permission to edit the note only if you want it to write to the library.
+        </p>
+        <h3 id="note">1. Record why you use it</h3>
+        <p>
+          Run <code>lacish search status</code>. Paste the chosen entry’s full ID at the prompt and inspect
+          the returned record.
+        </p>
+        <pre
+          data-lang="Shell"
+        ><code>printf 'Entry ID: '; read -r id &amp;&amp; lacish show "$id" --json</code></pre>
+        <p>Confirm the repo. Append a reminder without replacing existing notes:</p>
+        <pre
+          data-lang="Shell"
+        ><code>lacish note "$id" "Check the branch before rebasing" --append</code></pre>
+        <h3 id="recall">2. Find it by purpose</h3>
+        <pre data-lang="Shell"><code>lacish search rebasing --json</code></pre>
+        <p>
+          Compare the matching records. In a new shell, repeat the ID prompt with the chosen <code>id</code>.
+          Don’t select the first fuzzy match automatically.
+        </p>
         <h3 id="run">3. Preview, ask, then run</h3>
-        <pre><code>lacish run "$id" --dry-run --json</code></pre>
-        <p>Review the live script, interpreter, arguments and <code>cwd</code>. Show the user the exact command and directory. A dry run checks paths but launches nothing.</p>
-        <p><strong>Only after explicit approval</strong>, use the client’s approved shell to run:</p>
-        <pre><code>lacish run "$id"</code></pre>
-        <p>Report the observed result and exit status. Lacish itself does not enforce approval or sandbox the command.</p>
+        <pre data-lang="Shell"><code>lacish run "$id" --dry-run --json</code></pre>
+        <p>
+          Review the live file, interpreter, literal <code>args</code> and <code>cwd</code>. Show the user the
+          exact command, ID and target directory. Never evaluate the display string in <code>command</code>.
+        </p>
+        <p>
+          <strong>Wait for explicit approval.</strong> If anything changes, ask again. Use a permitted shell
+          to run only the approved ID:
+        </p>
+        <pre data-lang="Shell"><code>lacish run "$id"</code></pre>
+        <p>
+          Report the observed result and exit status. Lacish doesn’t enforce the approval step or sandbox the
+          command.
+        </p>
+
         <h2 id="connect-with-mcp">Connect with stdio MCP</h2>
-        <p>Use the same account and <code>LACISH_HOME</code> as your terminal. If the client can’t find <code>lacish</code>, use its absolute executable path. Restart the client after configuration.</p>
+        <p>
+          Run the server locally as the same OS user with the same <code>LACISH_HOME</code> as your shell. Use
+          an absolute executable path if the client can’t find <code>lacish</code>. Restart the client after
+          configuration.
+        </p>
         <h3 id="claude-code">Claude Code</h3>
-        <pre><code>claude mcp add --transport stdio lacish -- lacish mcp</code></pre>
-        <p>For write access to notes, add <code>--allow-notes</code> after the final <code>mcp</code> when registering the server.</p>
+        <pre data-lang="Shell"><code>claude mcp add --transport stdio lacish -- lacish mcp</code></pre>
+        <p>
+          For optional note edits, add <code>--allow-notes</code> after the final <code>mcp</code> when
+          registering the server.
+        </p>
         <h3 id="codex">Codex</h3>
-        <p>Add this entry to <code>~/.codex/config.toml</code>:</p>
-        <pre><code>[mcp_servers.lacish]
+        <p>Add this section to <code>~/.codex/config.toml</code>:</p>
+        <pre data-lang="TOML"><code>[mcp_servers.lacish]
 command = "lacish"
 args = ["mcp"]</code></pre>
-        <p>For note edits, change the last line to <code>args = ["mcp", "--allow-notes"]</code>.</p>
+        <p>To allow note edits, use <code>args = ["mcp", "--allow-notes"]</code>.</p>
+
         <h2 id="available-tools">Available MCP tools</h2>
         <ul>
-          <li><code>lacish_search</code> takes a <code>query</code> string. An empty query lists all records in <code>structuredContent.entries</code>.</li>
-          <li><code>lacish_show</code> takes the full <code>id</code> of one entry.</li>
-          <li><code>lacish_note</code> requires <code>--allow-notes</code>. Pass <code>id</code>, <code>text</code> and optionally <code>append: true</code>. The default is replacement.</li>
+          <li>
+            <code>lacish_search</code> takes a <code>query</code> string. Try
+            <code>{"query":"rebasing"}</code>. An empty query lists all records in
+            <code>structuredContent.entries</code>.
+          </li>
+          <li><code>lacish_show</code> takes one exact <code>id</code> and returns its record.</li>
+          <li>
+            <code>lacish_note</code> requires <code>--allow-notes</code>. Pass <code>id</code>,
+            <code>text</code> and optionally <code>append: true</code>. The default replaces the note.
+          </li>
         </ul>
-        <p>Neither mode exposes a run tool. Read-only MCP does not restrict a client’s separate shell access.</p>
+        <p>
+          Neither mode exposes an execution tool. Read-only MCP doesn’t restrict the client’s separate shell
+          access.
+        </p>
         <h2 id="skill-guidance">Agent skill</h2>
-        <p>For clients that support skills, use the repository’s <a href="https://github.com/0xskars/lacish/blob/main/skills/lacish/SKILL.md">Lacish skill</a> for the discovery and approval workflow. A skill does not grant permission to run scripts.</p>
+        <p>
+          Use the
+          <a href="https://github.com/0xskars/lacish/blob/main/skills/lacish/SKILL.md">Lacish skill</a> for
+          clients that support skills. It describes the review workflow, not permission to execute.
+        </p>
       </article>
     </main>
   </body>

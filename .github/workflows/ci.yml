@@ -55,6 +55,14 @@ jobs:
         shell: pwsh
         run: ./tests/install.ps1
       - run: cargo test --locked
+      - name: Command examples (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./tests/examples.ps1
+      - name: Command examples (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tests/examples.ps1
 
   pty-smoke:
     name: POSIX TUI smoke test
@@ -68,6 +76,8 @@ jobs:
         with:
           python-version: '3.x'
       - run: cargo build --release --locked
+      - name: Codex usage example (offline)
+        run: python3 tests/test_codex_usage.py
       - run: python -m pip install pyte==0.8.2
       - run: python3 tests/pty_smoke.py target/release/lacish
 

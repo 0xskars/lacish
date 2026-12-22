@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Install, verify, update, or remove Lacish on macOS, Linux, and Windows."
+      content="Install, verify, update or remove Lacish on macOS, Linux and Windows. Pin a version, build from source or install over SSH."
     />
     <title>Install · Lacish docs</title>
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
@@ -23,109 +23,96 @@
         <a href="/docs/cli/">CLI reference</a>
         <a href="/docs/agents/">AI agents</a>
       </nav>
-      <article>
-        <p class="eyebrow">GET STARTED</p>
+      <article id="guide">
+        <p class="eyebrow">Setup</p>
         <h1 id="install">Install Lacish</h1>
-        <p class="lede">A small native CLI, installed for your user. No administrator access required.</p>
-
+        <p class="lede">
+          One native executable for x86_64 or ARM64. Both installers fetch the latest release by default and
+          verify its SHA-256 checksum before replacing the binary.
+        </p>
+        <p class="shortcuts">
+          <a href="#macos-linux">macOS / Linux</a><a href="#windows">Windows</a><a href="#source">Source</a>
+        </p>
         <h2 id="macos-linux">macOS and Linux</h2>
         <p>
-          The <a href="/install.sh">shell installer</a> detects arm64 or x86_64 and installs the latest release in <code>~/.local/bin</code>. It needs <code>curl</code> and either <code>sha256sum</code> or <code>shasum</code>.
+          The <a href="/install.sh">shell installer</a> needs <code>curl</code> and either
+          <code>sha256sum</code> or <code>shasum</code>. It installs to <code>~/.local/bin</code> without
+          sudo.
         </p>
-        <pre><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh</code></pre>
-        <p>
-          The installer verifies the downloaded binary against the release SHA-256 manifest before installing.
-          Add the user bin directory to your current shell’s path with:
-        </p>
-        <pre><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
-        <p>
-          To make this persistent, add the export line to your shell profile (for example,
-          <code>~/.profile</code> or your shell’s startup file). Open a new terminal if needed.
-        </p>
-        <p>
-          Choose another absolute install directory with <code>LACISH_INSTALL_DIR</code>, or select a version
-          with <code>LACISH_VERSION</code>:
-        </p>
-        <pre><code>curl -fsSL https://lacish.raffless.tech/install.sh | \
-  LACISH_INSTALL_DIR="$HOME/bin" LACISH_VERSION="v0.1.0" sh</code></pre>
-        <p>
-          For a manually downloaded release binary, fetch the matching asset and <code>SHA256SUMS</code> from
-          <a href="https://github.com/0xskars/lacish/releases/latest">GitHub Releases</a>. From the directory
-          containing both files, select the exact asset filename and verify its manifest entry before moving
-          it onto your path:
-        </p>
-        <pre><code>asset="lacish-aarch64-apple-darwin"
-grep -F "  $asset" SHA256SUMS | shasum -a 256 -c -</code></pre>
-
+        <pre data-lang="Shell"><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh</code></pre>
+        <p>If your shell can’t find <code>lacish</code>, run this line and add it to your shell profile:</p>
+        <pre data-lang="Shell"><code>export PATH="$HOME/.local/bin:$PATH"</code></pre>
         <h2 id="windows">Windows</h2>
         <p>
-          The <a href="/install.ps1">PowerShell installer</a> supports x86_64 and arm64. It installs to
-          <code>%LOCALAPPDATA%\Lacish\bin</code> and adds the directory to your user PATH. Open a new terminal afterward.
+          The <a href="/install.ps1">PowerShell installer</a> places <code>lacish.exe</code> in
+          <code>%LOCALAPPDATA%\Lacish\bin</code> and adds it to your user PATH.
         </p>
-        <pre><code>irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
+        <pre data-lang="PowerShell"><code>irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
+        <p>Open a fresh terminal if needed. Check the resolved path with <code>Get-Command lacish</code>.</p>
+        <h2 id="after-install">Check the install</h2>
+        <pre data-lang="Terminal"><code>lacish --version</code></pre>
         <p>
-          Set the optional environment variables before running the installer to select a version or absolute
-          destination directory:
+          Run <code>lacish</code> in an interactive terminal.
+          <a href="/docs/#save-a-script">Save an OMP command</a> or <a href="/docs/#git">try Git</a>. Neither
+          Python nor OMP is required to use Lacish.
         </p>
-        <pre><code>$env:LACISH_VERSION = "v0.1.0"
+        <h2 id="pin">Pin a version or path</h2>
+        <p>
+          Set either variable or both. Use a release tag in <code>vX.Y.Z</code> form and an absolute install
+          directory. These examples select <code>v0.1.0</code>:
+        </p>
+        <pre data-lang="Shell"><code>curl -fsSL https://lacish.raffless.tech/install.sh | \
+  LACISH_INSTALL_DIR="$HOME/bin" LACISH_VERSION="v0.1.0" sh</code></pre>
+        <pre data-lang="PowerShell"><code>$env:LACISH_VERSION = "v0.1.0"
 $env:LACISH_INSTALL_DIR = "$env:LOCALAPPDATA\Tools\Lacish"
 irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
+        <p>PowerShell keeps these variables for the session. Start a new session to return to defaults.</p>
+        <h2 id="verify">Verify a manual download</h2>
         <p>
-          For a manual install, download the matching <code>.exe</code> and <code>SHA256SUMS</code> from
-          <a href="https://github.com/0xskars/lacish/releases/latest">GitHub Releases</a>. In the release
-          directory, compare the file hash with the matching asset line in the checksum manifest before
-          running it:
+          Download the binary for your OS and processor and <code>SHA256SUMS</code> from the
+          <a href="https://github.com/0xskars/lacish/releases/latest">same release</a>. In that directory,
+          substitute the exact asset name.
         </p>
-        <pre><code>$asset = "lacish-x86_64-pc-windows-msvc.exe"
-$expected = (Get-Content .\SHA256SUMS | Where-Object { $_ -match "\s$([regex]::Escape($asset))$" } | Select-Object -First 1) -split '\s+' | Select-Object -First 1
-$actual = (Get-FileHash ".\$asset" -Algorithm SHA256).Hash.ToLowerInvariant()
-if (-not $expected -or $actual -ne $expected.ToLowerInvariant()) { throw "SHA-256 mismatch" }
-"SHA-256 verified: $asset"</code></pre>
+        <pre data-lang="macOS / shasum"><code>asset="lacish-aarch64-apple-darwin"
+awk -v file="$asset" '$2 == file' SHA256SUMS | shasum -a 256 -c -</code></pre>
+        <pre data-lang="Linux / sha256sum"><code>asset="lacish-x86_64-unknown-linux-musl"
+awk -v file="$asset" '$2 == file' SHA256SUMS | sha256sum -c -</code></pre>
+        <pre data-lang="PowerShell"><code>$asset = "lacish-x86_64-pc-windows-msvc.exe"
+$hash = (Get-FileHash $asset -Algorithm SHA256).Hash
+if ((Get-Content .\SHA256SUMS) -notcontains "$hash  $asset") {
+  throw "SHA-256 mismatch"
+}</code></pre>
         <p>
-          Use the aarch64 asset name instead on Windows ARM. Release checksums use the standard
-          <code>SHA256SUMS</code> format.
+          Only after a successful check, put the binary on PATH as <code>lacish</code> or
+          <code>lacish.exe</code>. On Unix, make it executable with <code>chmod +x</code>.
         </p>
-
         <h2 id="source">Build from source</h2>
-        <p>With stable Rust and Cargo, install a tagged release:</p>
-        <pre><code>cargo install --locked --git https://github.com/0xskars/lacish --tag v0.1.0</code></pre>
-        <p>From a local checkout, use <code>cargo install --locked --path .</code> instead.</p>
-        <h2 id="ssh-install">Install over SSH</h2>
-        <p>Connect with <code>ssh user@host</code> first. Run the installer for the remote machine inside that session. The scripts and library stay on the host; Lacish does not sync between machines.</p>
-
-        <h2 id="after-install">After installation</h2>
-        <p>Check that the command resolves, then open the library:</p>
-        <pre><code>command -v lacish
-lacish</code></pre>
+        <p>With stable Rust, Cargo and Git, install a tagged release:</p>
+        <pre
+          data-lang="Terminal"
+        ><code>cargo install --locked --git https://github.com/0xskars/lacish --tag v0.1.0</code></pre>
         <p>
-          On Windows, use <code>Get-Command lacish</code>. If the command is not found, add the install
-          directory to your user <code>PATH</code> and open a fresh terminal.
+          From a local checkout, use <code>cargo install --locked --path .</code>. To run the
+          <a href="/docs/#offline-demo">offline demo</a>, build in the checkout instead.
         </p>
-
+        <h2 id="ssh-install">Install over SSH</h2>
+        <p>
+          Connect to your host first, then run the installer for its OS inside that session. The library and
+          programs stay on that host. There’s no sync between machines.
+        </p>
         <h2 id="update">Update or reinstall</h2>
         <p>
-          Run the matching installer again to install the latest release. To pin an explicit release, set
-          <code>LACISH_VERSION</code> to a version such as <code>v0.1.0</code>. Your library metadata is
-          stored separately and is not removed by a binary update.
+          Run the installer again with the same destination and no version pin to get the latest release. The
+          installer doesn’t replace <a href="/docs/library/#storage">your library</a>.
         </p>
-
         <h2 id="uninstall">Uninstall</h2>
-        <p>
-          Remove the executable from the directory where you installed it. On macOS or Linux with the default
-          location:
-        </p>
-        <pre><code>rm -f "$HOME/.local/bin/lacish"</code></pre>
-        <p>On Windows with the default location, run:</p>
-        <pre><code>Remove-Item "$env:LOCALAPPDATA\Lacish\bin\lacish.exe"</code></pre>
-        <p>
-          Uninstalling the executable leaves your library data intact. If you also want to remove that data,
-          inspect and delete the Lacish data directory yourself: <code>$XDG_DATA_HOME/lacish</code> (or
-          <code>~/.local/share/lacish</code>) on Unix, and <code>%LOCALAPPDATA%\lacish</code> on Windows. If
-          <code>LACISH_HOME</code> is set, metadata is instead at <code>$LACISH_HOME/entries.json</code>. Keep
-          a backup if you may want your entries later.
-        </p>
-
-        <div class="callout"><strong>On Windows:</strong> the default binary and library share a parent folder. Remove only the executable to keep your entries.</div>
+        <p>Remove just the executable. For the default install locations:</p>
+        <pre data-lang="macOS / Linux"><code>rm -f "$HOME/.local/bin/lacish"</code></pre>
+        <pre data-lang="PowerShell"><code>Remove-Item "$env:LOCALAPPDATA\Lacish\bin\lacish.exe"</code></pre>
+        <div class="callout">
+          <strong>Keep your entries.</strong> On Windows the default executable and library share a parent
+          folder. Back up <code>entries.json</code> before removing any data directory.
+        </div>
       </article>
     </main>
   </body>

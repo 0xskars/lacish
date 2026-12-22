@@ -3,7 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Save your first script, check its working directory and run it from another folder with Lacish." />
+    <meta
+      name="description"
+      content="Save a long terminal command with its project directory. Find it by typing codex, preview it and run from anywhere. Try the offline demo or use Git."
+    />
     <title>Quickstart · Lacish docs</title>
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/docs/docs.css" />
@@ -20,50 +23,186 @@
         <a href="/docs/cli/">CLI reference</a>
         <a href="/docs/agents/">AI agents</a>
       </nav>
-      <article>
-        <p class="eyebrow">GET STARTED</p>
-        <h1 id="quickstart">Run your first script</h1>
-        <p class="lede">Save a script from one folder. Open Lacish from another. The script still runs in the folder you saved.</p>
-        <h2 id="install">Install</h2>
-        <p>On macOS or Linux, run:</p>
-        <pre><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh
-export PATH="$HOME/.local/bin:$PATH"</code></pre>
-        <p>On Windows, use PowerShell:</p>
-        <pre><code>irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
-        <p>Check with <code>lacish --version</code>. If the command isn’t on your PATH, see <a href="/docs/install/">installation and setup</a>.</p>
-        <h2 id="save-a-script">Save a script</h2>
-        <p>From a project directory, substitute the path to a shell script you trust:</p>
-        <pre><code>lacish add ./scripts/check.sh -n "Check project" -i sh</code></pre>
-        <p>For a PowerShell script, use <code>-i pwsh</code> with PowerShell 7, or <code>-i powershell.exe</code> with Windows PowerShell. Use <code>--cwd</code> to save a different working directory. Both paths resolve relative to where you run <code>add</code>.</p>
-        <h3 id="try-it">No script handy? Try a temporary library</h3>
-        <p>Paste this block into a macOS or Linux shell. It creates a temporary script and library in a subshell, then cleans up both when you exit.</p>
-        <pre><code>(
+      <article id="guide">
+        <p class="eyebrow">Quickstart</p>
+        <h1 id="quickstart">Save it once. Type <code>codex</code>.</h1>
+        <p class="lede">
+          Save a long command in its project. Next time, open <code>lacish</code> anywhere and search for one
+          word. The command still runs in the original directory.
+        </p>
+        <p class="shortcuts">
+          <a href="#install">Install Lacish</a><a href="#ranked-usage">Offline demo</a
+          ><a href="#git">Try Git instead</a>
+        </p>
+
+        <h2 id="save-a-script">Save the OMP command</h2>
+        <p>
+          From your project on macOS or Linux, check that <code>omp</code> is an executable file. If it is,
+          register it with the arguments after <code>--</code>.
+        </p>
+        <pre data-lang="Shell"><code>if path_to_omp=$(command -v omp) &amp;&amp;
+   test -f "$path_to_omp" &amp;&amp; test -x "$path_to_omp"; then
+  lacish add "$(command -v omp)" -n "Codex usage" -- usage --provider openai-codex
+else
+  echo "No OMP executable found. Try the offline demo or Git below."
+fi</code></pre>
+        <p>
+          Look for <strong>Saved: Codex usage</strong>. Nothing runs yet. On Windows with a native
+          <code>omp.exe</code>, use:
+        </p>
+        <pre
+          data-lang="Windows PowerShell"
+        ><code>lacish add (Get-Command omp.exe -ErrorAction Stop).Source -n "Codex usage" -- usage --provider openai-codex</code></pre>
+
+        <h2 id="find-and-run">Find it from anywhere</h2>
+        <ol>
+          <li>
+            Open a terminal in another directory. Run <code>lacish</code> and type <strong>codex</strong> in
+            the library.
+          </li>
+          <li>
+            Use <kbd>↑</kbd> or <kbd>↓</kbd> to select the entry. Press <kbd>Tab</kbd> to check the full
+            command and working directory.
+          </li>
+          <li>
+            Press <kbd>Tab</kbd> to return, then <kbd>Enter</kbd> to run
+            <code>omp usage --provider openai-codex</code>. Press <kbd>Enter</kbd> again when it finishes to
+            return to the list.
+          </li>
+        </ol>
+        <p>This entry prints OMP’s own output. Your shell stays where it was.</p>
+
+        <h2 id="ranked-usage">Rank Codex accounts by quota</h2>
+        <p>
+          The optional
+          <a href="https://github.com/0xskars/lacish/blob/main/examples/codex-usage.py">Python script</a>
+          assigns aliases in OMP report order, then sorts accounts by <strong>5h quota remaining</strong>,
+          highest first. The 7d quota and reset times are separate. Aliases aren’t permanent IDs.
+        </p>
+        <table class="quota">
+          <caption>
+            Offline sample · time until reset
+          </caption>
+          <thead>
+            <tr>
+              <th>Alias</th>
+              <th>5h left / reset</th>
+              <th>7d left / reset</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>slot-03</td>
+              <td><strong>92%</strong> / 4h 08m</td>
+              <td>77% / 5d 05h</td>
+            </tr>
+            <tr>
+              <td>slot-01</td>
+              <td><strong>64%</strong> / 1h 19m</td>
+              <td>49% / 2d 03h</td>
+            </tr>
+            <tr>
+              <td>slot-04</td>
+              <td><strong>41%</strong> / 2h 42m</td>
+              <td>36% / 1d 09h</td>
+            </tr>
+            <tr>
+              <td>slot-02</td>
+              <td><strong>8%</strong> / 14m</td>
+              <td>22% / 12h 10m</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>OMP supplies live data. Lacish launches the script; it doesn’t measure quota or route requests.</p>
+        <h3 id="offline-demo">Try it offline</h3>
+        <p>
+          From a <a href="https://github.com/0xskars/lacish">Lacish checkout</a> with Python 3, print the
+          fixture report. No OMP, account or credentials needed.
+        </p>
+        <pre data-lang="Shell"><code>python3 examples/codex-usage.py --demo</code></pre>
+        <p>
+          For a temporary library on macOS or Linux, use Git, Python 3 and stable Rust. Build once, then run
+          the demo:
+        </p>
+        <pre data-lang="Shell"><code>cargo build --release --locked
+sh examples/demo.sh</code></pre>
+        <p>
+          Type <strong>codex</strong>, select <strong>Codex usage</strong>, press <kbd>Tab</kbd> to preview,
+          <kbd>Tab</kbd> to return and <kbd>Enter</kbd> to run. The demo removes its temporary library on
+          exit.
+        </p>
+        <p><a href="/media/demo.mp4">Watch the terminal recording (MP4)</a></p>
+        <h3 id="live-usage">Save the live report</h3>
+        <p>
+          The script isn’t bundled with the binary. Keep the checkout in place and review the script. Without
+          <code>--demo</code>, it calls <code>omp usage --provider openai-codex --json --redact</code>. You
+          need a configured OMP with those options. Save it from the checkout:
+        </p>
+        <pre
+          data-lang="Shell"
+        ><code>lacish add ./examples/codex-usage.py -i python3 -n "Codex quota ranked"</code></pre>
+
+        <h2 id="git">Try Git without OMP</h2>
+        <p>
+          In any Git checkout, save a short branch and status report. Repeat in another repo to get two
+          independent entries with the same name.
+        </p>
+        <pre
+          data-lang="macOS / Linux"
+        ><code>lacish add "$(command -v git)" -n "Git status" -- status --short --branch</code></pre>
+        <pre
+          data-lang="Windows PowerShell"
+        ><code>lacish add (Get-Command git.exe -ErrorAction Stop).Source -n "Git status" -- status --short --branch</code></pre>
+        <p>
+          Open <code>lacish</code> elsewhere, type <strong>status</strong> and choose a directory. Press
+          <kbd>Enter</kbd> to see that repo’s branch and changes.
+        </p>
+        <h3 id="try-it">Two disposable repos</h3>
+        <p>
+          This POSIX example creates two repos and an isolated library. Run each
+          <strong>Git status</strong> entry to see a different untracked file. Exit Lacish to clean up.
+        </p>
+        <pre data-lang="Shell"><code>(
   set -eu
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   export LACISH_HOME="$tmp/library"
-  mkdir "$tmp/project"
-  cd "$tmp/project"
-  printf '%s\n' 'echo "Hello from $PWD"' &gt; hello.sh
-  lacish add ./hello.sh -n "Hello project" -i sh
-  cd "$tmp"
+  for repo in api cli; do
+    git init -q "$tmp/$repo"
+    touch "$tmp/$repo/$repo.txt"
+    lacish add "$(command -v git)" -n "Git status" \
+      --cwd "$tmp/$repo" -- status --short --branch
+  done
   lacish
 )</code></pre>
-        <h2 id="find-and-run">Find and run</h2>
-        <ol>
-          <li>Open <code>lacish</code> from another folder. The temporary example does this for you.</li>
-          <li>Type <strong>project</strong>. Use <kbd>↑</kbd> and <kbd>↓</kbd> to select the right entry.</li>
-          <li>Press <kbd>Tab</kbd> to inspect the absolute paths and exact command. Press <kbd>Tab</kbd> again to return.</li>
-          <li>Press <kbd>Enter</kbd> to run. The example prints <strong>Hello from</strong> and a path ending in <code>/project</code>. Press <kbd>Enter</kbd> to return to the library.</li>
-        </ol>
-        <div class="callout"><strong>Review the live file first.</strong> Lacish saves a reference, not a copy. It runs the current file with your permissions, without a sandbox.</div>
+
+        <h2 id="install">Install Lacish</h2>
+        <pre
+          data-lang="macOS / Linux"
+        ><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh</code></pre>
+        <pre
+          data-lang="Windows PowerShell"
+        ><code>irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
+        <p>
+          Run <code>lacish --version</code>. See <a href="/docs/install/">installation</a> for PATH setup,
+          checksums and source builds.
+        </p>
+
         <h2 id="keyboard">Keyboard</h2>
-        <p><kbd>F1</kbd> opens help. <kbd>Esc</kbd> closes the preview, clears the search, or quits when the search is empty. Use <kbd>Ctrl</kbd> + <kbd>N</kbd> to add another entry.</p>
+        <p>
+          <kbd>F1</kbd> opens help. <kbd>Esc</kbd> backs out of the preview, clears your search or quits.
+          <kbd>Ctrl</kbd> + <kbd>N</kbd> adds another entry.
+          <a href="/docs/library/#keyboard">All shortcuts</a>
+        </p>
+        <div class="callout">
+          <strong>Review the live file.</strong> Lacish saves a reference, not a snapshot. It runs the current
+          file with your permissions, without a sandbox.
+        </div>
         <h2 id="next">Next steps</h2>
         <ul>
-          <li><a href="/docs/library/">Organize projects, edit notes and fix moved paths</a></li>
-          <li><a href="/docs/cli/">Search or preview a run from the CLI</a></li>
-          <li><a href="/docs/agents/">Give an agent read-only access over MCP</a></li>
+          <li><a href="/docs/library/#projects">Group entries by project</a></li>
+          <li><a href="/docs/cli/#preview-and-run">Preview a run by exact ID</a></li>
+          <li><a href="/docs/agents/">Leave notes for an agent and set up MCP</a></li>
         </ul>
       </article>
     </main>

@@ -19,7 +19,7 @@ mod tests;
 pub struct Entry {
     /// Original script file (not copied)
     pub script: String,
-    /// Searchable purpose, e.g. "Rekap invoice toko"
+    /// Searchable purpose, e.g. "Codex usage"
     #[arg(short, long)]
     pub name: String,
     /// One program name or path; omit to run an executable directly
@@ -30,7 +30,7 @@ pub struct Entry {
     pub cwd: String,
     #[arg(short, long, default_value = "")]
     pub description: String,
-    /// Comma-separated labels, optionally name:color (e.g. finance:mint,local)
+    /// Comma-separated labels, optionally name:color (e.g. git:mint,review)
     #[arg(short, long, default_value = "")]
     pub tags: String,
     /// Shared display name for this working directory

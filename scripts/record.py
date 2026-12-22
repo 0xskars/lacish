@@ -12,6 +12,7 @@ The script uses an isolated /tmp library and writes only site/media outputs.
 from __future__ import annotations
 
 import argparse
+import errno
 import fcntl
 import os
 from pathlib import Path
@@ -76,8 +77,7 @@ class Capture:
         if self.pid == 0:
             fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', HEIGHT, WIDTH, 0, 0))
             os.chdir(cwd)
-            os.execve(str(BINARY), [str(BINARY)], env)
-        self.closed = False
+            os.execve('/bin/sh', ['sh', 'examples/demo.sh'], env)
 
     def text(self) -> str:
         return '\n'.join(line.rstrip() for line in self.screen.display)
@@ -86,7 +86,7 @@ class Capture:
         deadline = time.monotonic() + timeout
         while True:
             text = self.text()
-            if all(token in text for token in expected):
+            if all(token in text for token in expected) and not select.select([self.fd], [], [], 0.02)[0]:
                 return text
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -106,17 +106,30 @@ class Capture:
         os.write(self.fd, data)
         return self.wait_for(*expected)
 
-    def close(self):
-        if self.closed:
-            return
-        self.closed = True
-        if self.pid:
-            try:
-                os.kill(self.pid, signal.SIGTERM)
+    def close(self, finished: bool):
+        try:
+            if finished:
+                os.write(self.fd, b'\x03')
+                # macOS can block the slave's close until all output is read.
+                while select.select([self.fd], [], [], 5)[0]:
+                    try:
+                        if not os.read(self.fd, 65536):
+                            break
+                    except OSError as error:
+                        if error.errno != errno.EIO:  # Linux PTY EOF
+                            raise
+                        break
+                else:
+                    raise RuntimeError('Demo failed to exit')
+                _, status = os.waitpid(self.pid, 0)
+                self.pid = None
+                if status:
+                    raise RuntimeError(f'Demo exited with status {status}')
+        finally:
+            os.close(self.fd)
+            if self.pid:
+                os.killpg(self.pid, signal.SIGKILL)
                 os.waitpid(self.pid, 0)
-            except ProcessLookupError:
-                pass
-        os.close(self.fd)
 
 
 def color(value: str | None, default: str) -> str:
@@ -177,92 +190,6 @@ def render(screen: pyte.Screen, font: ImageFont.FreeTypeFont) -> Image.Image:
     return image
 
 
-def fixtures(root: Path, env: dict[str, str]):
-    studio = root / 'studio'
-    market = root / 'shop'
-    tools = root / 'tools'
-    for directory in (studio, market, tools, root / 'Downloads'):
-        directory.mkdir()
-
-    invoice = tools / 'invoice-summary.sh'
-    invoice.write_text('''#!/bin/sh
-set -eu
-project=$(cat project.txt)
-awk -F, -v project="$project" '
-    NR > 1 { count++; total += $2 }
-    END {
-        printf "Project: %s\\nInvoices: %d\\nTotal: $%.2f\\n", project, count, total
-    }
-' invoices.csv
-''')
-    invoice.chmod(0o755)
-
-    inventory = tools / 'inventory-watch.sh'
-    inventory.write_text('''#!/bin/sh
-set -eu
-awk -F, 'NR > 1 && $2 < 8 { printf "RESTOCK  %-18s %2d remaining\\n", $1, $2 }' stock.csv
-''')
-    inventory.chmod(0o755)
-    refunds = tools / 'refund-review.sh'
-    refunds.write_text('''#!/bin/sh
-set -eu
-awk -F, 'NR > 1 { count++; total += $2 } END { printf "Refunds to review: %d\\nAmount at risk: $%.2f\\n", count, total }' refunds.csv
-''')
-    refunds.chmod(0o755)
-    archive = tools / 'brief-archive.sh'
-    archive.write_text('''#!/bin/sh
-set -eu
-find briefs -maxdepth 1 -type f -name '*.approved' -print | sort
-''')
-    archive.chmod(0o755)
-    catalog = tools / 'catalog-refresh.sh'
-    catalog.write_text('''#!/bin/sh
-set -eu
-awk -F, 'NR > 1 && $3 == "draft" { print "REVIEW  " $1 ": " $2 }' catalog.csv
-''')
-    catalog.chmod(0o755)
-
-    examples = [
-        (studio, 'Invoice summary', 'finance:mint,monthly:sky',
-         'Total the studio invoices.', 'Review at month-end.', invoice),
-        (market, 'Invoice summary', 'finance:mint,wholesale:rose',
-         'Total invoices for the wholesale account.', 'Check wholesale invoices before close.', invoice),
-        (studio, 'Inventory watch', 'ops:sky,weekly:mint',
-         'List low-stock materials.', 'Review before Monday.', inventory),
-        (market, 'Refund review', 'support:rose,review:lilac',
-         'Count outstanding refunds.', 'Check against settled orders.', refunds),
-        (studio, 'Brief archive', 'cleanup:amber,monthly:sky',
-         'List approved briefs.', 'Archive after client sign-off.', archive),
-        (market, 'Catalog refresh', 'content:mint,release:sky',
-         'List drafts in the catalog.', 'Review descriptions before launch.', catalog),
-    ]
-
-    (studio / 'project.txt').write_text('Northstar Studio\n')
-    (studio / 'invoices.csv').write_text(
-        'invoice,total\nINV-1042,128.50\nINV-1048,72.00\nINV-1051,249.50\n'
-    )
-    (market / 'project.txt').write_text('Harbor Goods\n')
-    (market / 'invoices.csv').write_text('invoice,total\nINV-2081,315.00\nINV-2084,86.25\n')
-    (studio / 'stock.csv').write_text('item,count\nPaper stock,14\nInk sets,6\n')
-    (market / 'refunds.csv').write_text('order,amount\nHB-8821,32.00\nHB-8830,18.50\n')
-    (studio / 'briefs').mkdir()
-    (studio / 'briefs' / 'spring-launch.approved').write_text('Approved\n')
-    (market / 'catalog.csv').write_text(
-        'sku,name,status\nHG-44,Canvas tote,draft\nHG-47,Travel mug,ready\n'
-    )
-
-    for cwd, name, tags, description, note, script in examples:
-        command = [
-            str(BINARY), 'add', str(script), '-n', name, '-i', 'sh',
-            '--cwd', str(cwd), '-d', description, '-t', tags,
-            '--project', 'Northstar' if cwd == studio else 'Harbor Goods',
-            '--project-color', 'sky' if cwd == studio else 'lilac',
-            '--notes', note,
-        ]
-        subprocess.run(command, cwd=cwd, env=env, check=True, stdout=subprocess.DEVNULL)
-    return market, invoice
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--font', help='monospace TTF/TTC path (for example JetBrains Mono)')
@@ -274,71 +201,72 @@ def main():
 
     mono = ImageFont.truetype(font_path(args.font), 20)
     MEDIA.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='lacish-', dir='/tmp') as tmp:
+    with tempfile.TemporaryDirectory(prefix='l-', dir='/tmp') as tmp:
         root = Path(tmp)
         env = {
-            'LACISH_HOME': str(root / 'library'),
+            'TMPDIR': str(root),
             'HOME': str(root),
             'PATH': '/usr/bin:/bin',
             'TERM': 'xterm-256color',
             'LANG': 'en_US.UTF-8',
             'COLORTERM': 'truecolor',
         }
-        market, invoice = fixtures(root, env)
-        session = Capture(root / 'Downloads', env)
+        session = Capture(ROOT, env)
+        finished = False
         try:
             frames = []
 
             def hold(seconds: float, screenshot: str | None = None):
-                if any(path in session.text() for path in ('/Users/', '/home/', str(ROOT))):
-                    raise RuntimeError('Personal path found in terminal capture')
+                if any(marker in session.text() for marker in ('/Users/', '/home/', '/var/folders/', str(ROOT), '@', 'sk-')):
+                    raise RuntimeError('Possible personal data in terminal capture')
                 image = render(session.screen, mono)
                 if screenshot:
                     image.save(root / screenshot, optimize=True)
                 frames.append((image, round(seconds * FPS)))
 
-            session.wait_for('6 of 6', 'Invoice summary', 'Inventory watch', 'Refund review',
-                             'Brief archive', 'Catalog refresh', 'Review at month-end.', 'F1 Help')
+            session.wait_for('6 of 6', 'Codex usage', 'Git status', 'Staged diff', 'Find routes',
+                             'Untracked files', 'omp usage --provider openai-codex', 'F1 Help')
+            workspace, = root.glob('lacish.*')
+            examples = workspace / 'examples'
             hold(2.5, 'library.png')
-            for i, key in enumerate(b'invoice', 1):
-                session.send(bytes([key]), 'Search   ' + 'invoice'[:i])
+            for i, key in enumerate(b'codex', 1):
+                session.send(bytes([key]), 'Search   ' + 'codex'[:i])
                 hold(0.25)
-            session.wait_for('2 of 6', 'Northstar   …/studio')
-            hold(1)
-            session.send(b'\x1b[B', 'Harbor Goods   …/shop', 'Check wholesale invoices before close.')
-            hold(1.75)
-            detail = session.send(b'\t', 'Full preview', 'Project\n    Harbor Goods',
-                                  f'Working directory\n    {market}', f'Script\n    {invoice}',
-                                  f'Exact command\n    sh {invoice}', 'Tab  Back')
-            print(detail.strip())
-            hold(3, 'detail.png')
-            session.send(b'\t', '2 of 6', 'Harbor Goods   …/shop', 'Absolute paths and exact command')
+            session.wait_for('Search   codex', 'OMP   …/examples', '#quota #demo')
             hold(1.5)
-            output = session.send(b'\r', 'Project: Harbor Goods\nInvoices: 2\nTotal: $401.25',
-                                  'exit status: 0', 'Enter to return')
-            print(output.strip())
-            hold(4)
-            session.send(b'\r', 'exit status: 0', '2 of 6', 'Harbor Goods   …/shop', 'F1 Help')
+            session.send(b'\t', 'Full preview', f'Working directory\n    {examples}',
+                         f'Exact command\n    python3 {examples}/codex-usage.py --demo', 'Tab  Back')
+            hold(3.5, 'detail.png')
+            session.send(b'\t', 'Search   codex', 'OMP   …/examples', 'Absolute paths and exact command')
+            hold(1.5)
+            session.send(b'\r', 'DEMO · offline sample', 'slot-03', '92%', 'slot-02', '8%',
+                         'exit status: 0', 'Enter to return')
+            hold(6)
+            session.send(b'\r', 'exit status: 0', 'Search   codex', 'F1 Help')
             hold(2)
-            width, height = frames[0][0].size
-            command = [
-                'ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
-                '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{width}x{height}',
-                '-r', str(FPS), '-i', 'pipe:0', '-an', '-c:v', 'libx264',
-                '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p',
-                '-movflags', '+faststart', str(root / 'demo.mp4'),
-            ]
-            with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
-                for frame, count in frames:
-                    data = frame.tobytes()
-                    for _ in range(count):
-                        process.stdin.write(data)
-            if process.returncode:
-                raise RuntimeError('ffmpeg failed to encode the demo')
-            for name in ('library.png', 'detail.png', 'demo.mp4'):
-                shutil.move(root / name, MEDIA / name)
+            session.send(b'\x1b', '6 of 6', 'Git status', 'F1 Help')
+            hold(1.5)
+            finished = True
         finally:
-            session.close()
+            session.close(finished)
+
+        width, height = frames[0][0].size
+        command = [
+            'ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
+            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{width}x{height}',
+            '-r', str(FPS), '-i', 'pipe:0', '-an', '-c:v', 'libx264',
+            '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p',
+            '-movflags', '+faststart', str(root / 'demo.mp4'),
+        ]
+        with subprocess.Popen(command, stdin=subprocess.PIPE) as process:
+            for frame, count in frames:
+                data = frame.tobytes()
+                for _ in range(count):
+                    process.stdin.write(data)
+        if process.returncode:
+            raise RuntimeError('ffmpeg failed to encode the demo')
+        for name in ('library.png', 'detail.png', 'demo.mp4'):
+            shutil.move(root / name, MEDIA / name)
     print('Wrote site/media/library.png, detail.png, demo.mp4')
 
 

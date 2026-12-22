@@ -7,8 +7,8 @@ fn entry(script: &Path, cwd: &Path, name: &str) -> Entry {
         script: script.to_str().unwrap().into(),
         cwd: cwd.to_str().unwrap().into(),
         interpreter: "sh".into(),
-        description: "Monthly statements".into(),
-        tags: "finance,accounts".into(),
+        description: "Inspect working tree".into(),
+        tags: "git,review".into(),
         project: String::new(),
         project_color: String::new(),
         notes: String::new(),
@@ -21,26 +21,26 @@ fn fuzzy_terms_match_across_fields_and_rank_by_relevance() {
     let entries = [
         entry(
             Path::new("/tools/run"),
-            Path::new("/branch"),
-            "Inspect volumes on ice",
+            Path::new("/main"),
+            "Check other directories for extensions",
         ),
         entry(
-            Path::new("/tools/billing"),
-            Path::new("/shop"),
-            "Rekap invoice toko",
+            Path::new("/tools/usage"),
+            Path::new("/sandbox"),
+            "Codex quota report",
         ),
     ];
-    assert_eq!(search(&entries, "INVCE")[0], 1);
+    assert_eq!(search(&entries, "CODEX")[0], 1);
     for query in [
-        "toko",
-        "mthly shp",
-        "accounts bill",
-        "tl/bill",
-        "FINANCE rekap",
+        "quota",
+        "wrktr sndbx",
+        "review usage",
+        "tl/usg",
+        "GIT codex quota",
     ] {
         assert_eq!(search(&entries, query), [1], "{query}");
     }
-    assert!(search(&entries, "invoice xyz").is_empty());
+    assert!(search(&entries, "codex xyz").is_empty());
     assert_eq!(search(&entries, "  "), [0, 1]);
 }
 
@@ -53,14 +53,14 @@ fn persisted_references_read_distinct_relative_files_and_live_script_edits() -> 
     let store = Store(tmp.path().join("library"));
     let initial_dir = env::current_dir()?;
     let args = [
-        "--report",
-        "June 20",
+        "--target",
+        "debug build",
         "a'b",
         "",
         "$(echo expanded); *",
         "#tag",
     ];
-    for name in ["main store", "east branch"] {
+    for name in ["main checkout", "feature branch"] {
         let dir = tmp.path().join(name);
         fs::create_dir(&dir)?;
         fs::write(dir.join("config.toml"), format!("{name}\n"))?;
@@ -71,7 +71,7 @@ fn persisted_references_read_distinct_relative_files_and_live_script_edits() -> 
     fs::write(&script, "cat ./config.toml; printf '%s\\n' \"$@\"")?;
     let entries = store.read()?;
     assert_eq!(entries.len(), 2);
-    for (saved, name) in entries.iter().zip(["main store", "east branch"]) {
+    for (saved, name) in entries.iter().zip(["main checkout", "feature branch"]) {
         let shown = shell_words::split(&saved.preview())?;
         assert_eq!(shown, saved.argv().collect::<Vec<_>>());
         let out = saved.command()?.output()?;
@@ -164,41 +164,41 @@ fn old_records_gain_searchable_metadata_without_changing_execution() -> Result<(
     )?;
     let mut records = Vec::new();
     for branch in ["west", "east"] {
-        let cwd = tmp.path().join(branch).join("store");
+        let cwd = tmp.path().join(branch).join("api");
         fs::create_dir_all(&cwd)?;
         fs::write(cwd.join("config.toml"), branch)?;
         records.push(
             serde_json::json!({"name":"Report","interpreter":"sh","script":script,
-            "cwd":cwd,"tags":"legacy,dept:billing","description":"","args":["June 2026"]}),
+            "cwd":cwd,"tags":"legacy,ci:nightly","description":"","args":["debug build"]}),
         );
     }
     fs::write(store.0.join("entries.json"), serde_json::to_vec(&records)?)?;
     let mut entries = store.read()?;
-    assert_eq!(search(&entries, "dept:billing"), [0, 1]);
+    assert_eq!(search(&entries, "ci:nightly"), [0, 1]);
     let before = entries[1].preview();
-    entries[1].project = "Melbourne".into();
+    entries[1].project = "Compiler".into();
     entries[1].project_color = "lilac".into();
-    entries[1].tags = "finance:mint,urgent:rose".into();
-    entries[1].notes = "Reconcile tax\nbefore dispatch".into();
+    entries[1].tags = "build:mint,nightly:rose".into();
+    entries[1].notes = "Run tests\nbefore tagging".into();
     store.update(None, |rows| {
         *rows = entries;
         Ok(())
     })?;
     let entries = store.read()?;
     assert_eq!(entries[1].project_color, "lilac");
-    assert_eq!(entries[1].notes, "Reconcile tax\nbefore dispatch");
+    assert_eq!(entries[1].notes, "Run tests\nbefore tagging");
     assert_eq!(
         labels(&entries[1].tags).collect::<Vec<_>>(),
-        [("finance", Some("mint")), ("urgent", Some("rose"))]
+        [("build", Some("mint")), ("nightly", Some("rose"))]
     );
-    assert_eq!(search(&entries, "mlbrn urgent dispatch"), [1]);
+    assert_eq!(search(&entries, "cmplr nightly tagging"), [1]);
     assert_eq!(entries[1].preview(), before);
     #[cfg(unix)]
     for (e, expected) in entries.iter().zip(["west", "east"]) {
         let out = e.command()?.output()?;
         assert_eq!(
             String::from_utf8(out.stdout)?,
-            format!("{expected} argc=1 first=June 2026")
+            format!("{expected} argc=1 first=debug build")
         );
     }
     Ok(())

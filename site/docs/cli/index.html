@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CLI reference · Lacish docs</title>
-    <meta name="description" content="Lacish CLI commands, options, exact IDs, JSON output and dry runs." />
+    <meta
+      name="description"
+      content="Lacish command syntax and flags. Register executables and scripts, search notes, inspect exact IDs, preview or run a command, and read JSON."
+    />
     <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/docs/docs.css" />
     <script src="/docs/docs.js" defer></script>
@@ -20,53 +23,84 @@
         <a href="/docs/cli/">CLI reference</a>
         <a href="/docs/agents/">AI agents</a>
       </nav>
-      <article>
-        <p class="eyebrow">REFERENCE</p>
-        <h1 id="cli-reference">CLI reference</h1>
-        <p class="lede">Run <code>lacish</code> to open the library. Use subcommands to work from your shell or read records as JSON.</p>
+      <article id="guide">
+        <p class="eyebrow">Reference</p>
+        <h1 id="cli-reference">Lacish CLI</h1>
+        <p class="lede">
+          Run <code>lacish</code> in a terminal to open the library. Use subcommands for scripts, pipes and
+          exact IDs.
+        </p>
         <h2 id="commands">Commands</h2>
         <table>
           <thead>
             <tr>
-              <th>Command</th>
-              <th>Purpose</th>
+              <th>After <code>lacish</code></th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><code>lacish</code></td>
-              <td>Open the two-pane interactive library.</td>
+              <td>
+                <a href="#add"><code>add FILE -n NAME</code></a>
+              </td>
+              <td>Save a command without running it.</td>
             </tr>
             <tr>
-              <td><code>lacish add</code></td>
-              <td>Register a script path and its execution context.</td>
+              <td>
+                <a href="#inspect-and-search"><code>list</code></a>
+              </td>
+              <td>Print all entries.</td>
             </tr>
             <tr>
-              <td><code>lacish list</code>, <code>lacish search</code></td>
-              <td>Browse entries or search their names, descriptions, tags, and project labels.</td>
+              <td>
+                <a href="#inspect-and-search"><code>search QUERY</code></a>
+              </td>
+              <td>Rank fuzzy matches across fields.</td>
             </tr>
             <tr>
-              <td><code>lacish show</code>, <code>lacish note</code></td>
-              <td>Inspect one exact entry or update its private local note.</td>
+              <td>
+                <a href="#inspect-and-search"><code>show ID</code></a>
+              </td>
+              <td>Inspect one record.</td>
             </tr>
             <tr>
-              <td><code>lacish run</code></td>
-              <td>Preview or run one exact entry.</td>
+              <td>
+                <a href="#notes"><code>note ID TEXT</code></a>
+              </td>
+              <td>Replace a note, or append with <code>--append</code>.</td>
             </tr>
             <tr>
-              <td><code>lacish mcp</code></td>
-              <td>Serve library tools over stdio for an AI client.</td>
+              <td>
+                <a href="#preview-and-run"><code>run ID</code></a>
+              </td>
+              <td>Launch the program. Add <code>--dry-run</code> to preview only.</td>
+            </tr>
+            <tr>
+              <td>
+                <a href="/docs/agents/#available-tools"><code>mcp</code></a>
+              </td>
+              <td>Serve search and show over stdio. <code>--allow-notes</code> permits note edits.</td>
             </tr>
           </tbody>
         </table>
-        <h2 id="add">Add a script</h2>
-        <pre><code>lacish add ./scripts/rebuild.sh -n "Rebuild assets" -i bash \
-  --cwd "$PWD" -d "Regenerate the checked-out project's assets" \
-  -t build,assets --project storefront -- ./ --production</code></pre>
         <p>
-          Lacish stores the original script path; it does not copy the file. By default, the current directory
-          is saved as the working directory. Set <code>--cwd</code> explicitly when that context matters.
-          Everything after <code>--</code> is passed to the script as arguments.
+          Use <code>lacish --version</code> for the installed version or <code>lacish add --help</code> for
+          command-specific help.
+        </p>
+        <h2 id="add">Add an executable or script</h2>
+        <p>Pass a file path, not a shell command string. In a Git repo, save the last five commits view:</p>
+        <pre data-lang="Shell"><code>lacish add "$(command -v git)" -n "Recent commits" \
+  -t git:sky,review --json -- log -5 --oneline</code></pre>
+        <p>
+          For an existing script, pass one interpreter with <code>-i</code>. From a Lacish checkout, save the
+          offline quota example:
+        </p>
+        <pre
+          data-lang="Shell"
+        ><code>lacish add ./examples/codex-usage.py -i python3 -n "Codex demo" -- --demo</code></pre>
+        <p>
+          <code>--</code> ends Lacish options. The arguments after it go to the program as separate values.
+          Quote them in your shell at registration time. Lacish doesn’t re-evaluate them on launch.
         </p>
         <table>
           <thead>
@@ -77,78 +111,102 @@
           </thead>
           <tbody>
             <tr>
-              <td><code>-n, --name</code></td>
-              <td>Required human-readable entry name. Duplicate names are allowed.</td>
+              <td><code>-n</code>, <code>--name</code></td>
+              <td>Required. Names can repeat.</td>
             </tr>
             <tr>
-              <td><code>-i, --interpreter</code></td>
-              <td>One program name or path. Omit to run an executable file directly.</td>
+              <td><code>-i</code>, <code>--interpreter</code></td>
+              <td>
+                One program name or path. Omit for a direct executable. Use <code>pwsh</code> or
+                <code>powershell.exe</code> for PowerShell scripts.
+              </td>
             </tr>
             <tr>
               <td><code>--cwd</code></td>
-              <td>Working directory saved for future runs; defaults to the current directory.</td>
+              <td>Working directory. Defaults to the directory where you run <code>add</code>.</td>
             </tr>
             <tr>
-              <td><code>-d, --description</code></td>
-              <td>Purpose and useful context for finding the entry.</td>
+              <td><code>-d</code>, <code>--description</code></td>
+              <td>Searchable purpose.</td>
             </tr>
             <tr>
-              <td><code>-t, --tags</code></td>
-              <td>Comma-separated search tags.</td>
+              <td><code>-t</code>, <code>--tags</code></td>
+              <td>Comma-separated labels, optionally <code>name:color</code>.</td>
             </tr>
             <tr>
-              <td><code>--project</code>, <code>--project-color</code></td>
-              <td>Optional project grouping and its color.</td>
+              <td><code>--project</code></td>
+              <td>Display name shared by entries in this directory.</td>
+            </tr>
+            <tr>
+              <td><code>--project-color</code></td>
+              <td>
+                Choose <code>amber</code>, <code>mint</code>, <code>sky</code>, <code>lilac</code>,
+                <code>rose</code> or <code>coral</code>. Tags use the same colors.
+              </td>
             </tr>
             <tr>
               <td><code>--notes</code></td>
-              <td>Initial local note.</td>
+              <td>Initial searchable note. Never passed to the program.</td>
             </tr>
             <tr>
               <td><code>--json</code></td>
-              <td>Print the resulting entry as JSON.</td>
+              <td>Print the saved record as JSON.</td>
             </tr>
           </tbody>
         </table>
-        <h2 id="inspect-and-search">Inspect and search</h2>
-        <pre><code>lacish list
-lacish search "rebuild assets"
-lacish search storefront --json</code></pre>
-        <p>In a POSIX shell, paste the full ID from a matching record at the prompt. Keep the same shell open for the next examples.</p>
-        <pre><code>printf 'Entry ID: '; read -r id &amp;&amp; lacish show "$id" --json</code></pre>
-        <p><code>list</code> and <code>search</code> with <code>--json</code> return arrays. <code>add</code>, <code>show</code>, <code>note</code> and a dry run return one record with the entry fields, <code>id</code> and <code>command</code>.</p>
-        <h2 id="notes">Notes</h2>
-        <pre><code>lacish note "$id" "Verified after migration" --append</code></pre>
         <p>
-          A note replaces the previous note by default. <code>--append</code> adds a newline and the supplied
-          text; an empty replacement clears the note. Notes are local plaintext metadata, not a secret store.
+          Adding an identical entry returns the existing ID. If metadata conflicts, edit the entry with
+          <kbd>Ctrl</kbd> + <kbd>E</kbd> instead of adding it again.
+        </p>
+        <h2 id="inspect-and-search">Inspect and search</h2>
+        <pre data-lang="Shell"><code>lacish list
+lacish search "recent review" --json</code></pre>
+        <p>
+          Each term must match a name, description, project, tag, note, file path or directory. Terms can
+          match different fields. Copy the full <code>id</code> of the intended entry, not a prefix or list
+          position.
+        </p>
+        <pre
+          data-lang="Shell"
+        ><code>printf 'Entry ID: '; read -r id &amp;&amp; lacish show "$id" --json</code></pre>
+        <p>
+          In PowerShell, set <code>$id = Read-Host 'Entry ID'</code> and run
+          <code>lacish show "$id" --json</code>. Keep the shell open for the following examples.
+        </p>
+        <h2 id="notes">Notes</h2>
+        <pre data-lang="Shell"><code>lacish note "$id" "Review commits before tagging" --append</code></pre>
+        <p>
+          <code>--append</code> adds a line. Omit it to replace the whole note. An empty replacement clears
+          the note. Keep secrets out of plaintext metadata.
         </p>
         <h2 id="preview-and-run">Preview and run</h2>
-        <pre><code>lacish run "$id" --dry-run --json</code></pre>
-        <p>After reviewing and approving the command, run it separately:</p>
-        <pre><code>lacish run "$id"</code></pre>
+        <pre data-lang="Shell"><code>lacish run "$id" --dry-run --json</code></pre>
         <p>
-          A dry run prints the resolved command and working directory without starting the script. A real run
-          inherits the terminal's standard streams and returns the child's exit status. Check the entry and
-          preview before running it.
+          A dry run checks the saved file, directory and explicit interpreter path without starting the
+          program. It doesn’t verify file contents or resolve a bare interpreter name on PATH.
         </p>
-        <div class="callout">
-          <strong>Local execution is not a sandbox.</strong> Lacish runs the referenced file with your user
-          permissions from its saved working directory. Review the script and target project before execution.
-        </div>
-        <h2 id="storage-and-exit-behavior">Storage and exit behavior</h2>
+        <p>Review the live file, interpreter, arguments and directory. After approval, run separately:</p>
+        <pre data-lang="Shell"><code>lacish run "$id"</code></pre>
         <p>
-          Entries are stored locally in <code>entries.json</code>. Set <code>LACISH_HOME</code> to an absolute
-          directory to choose its location. Otherwise Lacish uses
-          <code>$XDG_DATA_HOME/lacish/entries.json</code> when configured, or
-          <code>~/.local/share/lacish/entries.json</code> on Unix; Windows uses
-          <code>%LOCALAPPDATA%\lacish\entries.json</code>. To migrate an existing library, copy its
-          <code>entries.json</code> into the intended Lacish data location while Lacish is not running. Lacish
-          has no account or cloud sync.
+          The child inherits terminal I/O and your permissions. Lacish returns the child’s exit status.
+          There’s no sandbox.
+        </p>
+        <h2 id="json">JSON records</h2>
+        <p>
+          <code>list</code> and <code>search</code> with <code>--json</code> return arrays. <code>add</code>,
+          <code>show</code>, <code>note</code> and <code>run --dry-run</code> return a single record. A real
+          run rejects <code>--json</code>.
         </p>
         <p>
-          CLI errors are reported on stderr with a non-zero exit status. Run
-          <code>lacish &lt;command&gt; --help</code> for command-specific usage.
+          Use <code>script</code>, <code>interpreter</code>, <code>args</code> and <code>cwd</code> for
+          inspection. Use <code>id</code> to target the entry. Never evaluate the display string in
+          <code>command</code>.
+        </p>
+        <h2 id="storage-and-exit-behavior">Storage and errors</h2>
+        <p>
+          Set <code>LACISH_HOME</code> to an absolute directory to isolate a library. See
+          <a href="/docs/library/#storage">default paths and migration</a>. CLI errors go to stderr and return
+          a nonzero status.
         </p>
       </article>
     </main>
