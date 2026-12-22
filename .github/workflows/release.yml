@@ -52,7 +52,7 @@ jobs:
             runner: macos-15-intel
             package: ''
           - target: aarch64-apple-darwin
-            runner: macos-latest
+            runner: macos-15
             package: ''
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
