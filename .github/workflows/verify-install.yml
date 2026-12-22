@@ -1,0 +1,56 @@
+name: Verify public installers
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install (${{ matrix.os }}, ${{ matrix.shell }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+        shell: [powershell, pwsh]
+        include:
+          - os: ubuntu-latest
+            shell: bash
+          - os: ubuntu-24.04-arm
+            shell: bash
+          - os: macos-15-intel
+            shell: bash
+          - os: macos-latest
+            shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify and run the published Windows installer
+        if: runner.os == 'Windows'
+        run: |
+          $env:LACISH_INSTALL_DIR = Join-Path $env:RUNNER_TEMP 'Lacish bin'
+          $env:LACISH_HOME = Join-Path $env:RUNNER_TEMP 'Lacish home'
+          $installer = irm https://lacish.raffless.tech/install.ps1
+          if ($installer -cne (Get-Content -Raw site/install.ps1)) { throw 'Published installer differs from checkout' }
+          $installer | iex
+          $version = lacish --version
+          if (-not (Select-String -Path Cargo.toml -SimpleMatch ('version = "' + ($version -replace '^lacish ', '') + '"'))) { throw "Unexpected version: $version" }
+          if ((lacish list --json) -ne '[]') { throw 'Expected an empty library' }
+          Write-Output "PowerShell $($PSVersionTable.PSVersion): $version"
+      - name: Verify and run the published Unix installer
+        if: runner.os != 'Windows'
+        run: |
+          export LACISH_INSTALL_DIR="$RUNNER_TEMP/Lacish bin" LACISH_HOME="$RUNNER_TEMP/Lacish home"
+          curl -fsSL https://lacish.raffless.tech/install.sh -o "$RUNNER_TEMP/install.sh"
+          cmp site/install.sh "$RUNNER_TEMP/install.sh"
+          sh < "$RUNNER_TEMP/install.sh"
+          export PATH="$LACISH_INSTALL_DIR:$PATH"
+          version="$(lacish --version)"
+          grep -Fx "version = \"${version#lacish }\"" Cargo.toml
+          test "$(lacish list --json)" = '[]'
+          echo "$version"

@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible problem with Lacish.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Do not include secrets, personal data, or private script contents. For security-sensitive reports, avoid public details and use the repository's security reporting route.
+  - type: input
+    id: version
+    attributes:
+      label: Lacish version
+      description: Include the output of `lacish --version` if available.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include relevant error text, but redact usernames, tokens, and private paths.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest safe sequence of commands or actions. Do not attach private scripts or library data.
+      placeholder: |
+        1. Run ...
+        2. Choose ...
+        3. Observe ...
+    validations:
+      required: true

@@ -1,0 +1,32 @@
+[package]
+name = "lacish"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A local drawer for scripts: find them by purpose and run them in the right directory"
+repository = "https://github.com/0xskars/lacish"
+homepage = "https://lacish.raffless.tech"
+
+[[bin]]
+name = "lacish"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+ctrlc = "3"
+fuzzy-matcher = "0.3"
+ratatui = "0.29"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+shell-words = "1"
+tempfile = "3"
+tui-input = "0.11"
+unicode-segmentation = "1"
+unicode-width = "0.2"
+sha2 = "0.10"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["termios"] }

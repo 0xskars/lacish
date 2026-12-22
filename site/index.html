@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#15171c" />
+    <title>Lacish — a local drawer for your scripts</title>
+    <meta name="description" content="Search your scripts by purpose, check the project, and run the original file in its saved working directory. A local terminal library for macOS, Linux and Windows." />
+    <link rel="canonical" href="https://lacish.raffless.tech/" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/landing.css" />
+    <script src="/landing.js" defer></script>
+    <script src="/copy.js" defer></script>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lacish" />
+    <meta property="og:title" content="Lacish — a local drawer for your scripts" />
+    <meta property="og:description" content="Find a script by what it does. Run it in the right project, from anywhere in your terminal." />
+    <meta property="og:url" content="https://lacish.raffless.tech/" />
+    <meta property="og:image" content="https://lacish.raffless.tech/media/library.png" />
+    <meta property="og:image:alt" content="Lacish showing the same invoice script in two projects" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Lacish",
+        "url": "https://lacish.raffless.tech/", "image": "https://lacish.raffless.tech/media/library.png",
+        "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Linux, Windows",
+        "license": "https://opensource.org/licenses/MIT", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Lacish home"><img src="/logo.svg" width="38" height="38" alt="" /><span>lacish<span class="brand-period">.</span></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#demo">Demo</a>
+        <a href="#agents">AI agents</a>
+        <a href="/docs/">Docs</a>
+        <a class="nav-github" href="https://github.com/0xskars/lacish">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero section-wrap" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="tiny-dot"></span> Local script library · Terminal UI + CLI</p>
+          <h1 id="hero-title">A drawer for<br /><em>your scripts.</em></h1>
+          <p class="lede">Find a script by what it does. Check the project, then run the original file in its saved working directory.</p>
+          <div class="install-widget" id="install">
+            <div class="tabs" role="tablist" aria-label="Install Lacish">
+              <button id="tab-macos" role="tab" aria-selected="true" aria-controls="panel-macos">macOS</button>
+              <button id="tab-linux" role="tab" aria-selected="false" aria-controls="panel-linux" tabindex="-1">Linux</button>
+              <button id="tab-windows" role="tab" aria-selected="false" aria-controls="panel-windows" tabindex="-1">Windows</button>
+            </div>
+            <div id="panel-macos" role="tabpanel" aria-labelledby="tab-macos">
+              <pre><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh</code></pre>
+              <p>Installs to <code>~/.local/bin</code> · <a href="/docs/install/#macos-linux">PATH and setup ↗</a></p>
+            </div>
+            <div id="panel-linux" role="tabpanel" aria-labelledby="tab-linux" hidden>
+              <pre><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh</code></pre>
+              <p>Installs to <code>~/.local/bin</code> · <a href="/docs/install/#macos-linux">PATH and setup ↗</a></p>
+            </div>
+            <div id="panel-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
+              <pre><code>irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
+              <p>Run in PowerShell · <a href="/docs/install/#windows">Windows setup ↗</a></p>
+            </div>
+            <noscript><a href="/docs/install/">Install on Linux or Windows</a></noscript>
+          </div>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/docs/">Quickstart <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="#demo"><span aria-hidden="true">▶</span> Watch the demo</a>
+          </div>
+        </div>
+        <img class="drawer" src="/drawer.svg" width="560" height="480" alt="An open drawer holds the invoice script and two project folders." />
+      </section>
+
+      <section class="showcase" aria-labelledby="demo-title">
+        <div class="section-wrap">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Inside the drawer</p>
+              <h2 id="demo-title">One script. <em>Two projects.</em></h2>
+            </div>
+            <p>Both projects have an <code>invoices.csv</code>. Search for <strong>invoice</strong>, select Harbor Goods, then press <kbd>Tab</kbd> to check the paths before you run it.</p>
+          </div>
+          <div class="gallery" id="demo">
+            <div class="tabs" role="tablist" aria-label="Terminal views">
+              <button id="tab-demo" role="tab" aria-selected="true" aria-controls="panel-demo">Demo</button>
+              <button id="tab-library" role="tab" aria-selected="false" aria-controls="panel-library" tabindex="-1">Library</button>
+              <button id="tab-detail" role="tab" aria-selected="false" aria-controls="panel-detail" tabindex="-1">Full preview</button>
+            </div>
+            <figure id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
+              <video controls playsinline preload="metadata" poster="/media/library.png" width="1344" height="720" aria-label="Run the Harbor Goods invoice summary" aria-describedby="demo-result">
+                <source src="/media/demo.mp4" type="video/mp4" />
+              </video>
+              <figcaption><span id="demo-result">Enter runs the script. Harbor Goods has two invoices totaling <strong>$401.25</strong>.</span><a href="/media/demo.mp4">Open video ↗</a></figcaption>
+            </figure>
+            <figure id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+              <a href="/media/library.png"><img src="/media/library.png" width="1344" height="720" alt="Lacish library showing two Invoice summary entries, each with a different Run in directory" /></a>
+              <figcaption>Search across names, tags, paths, projects, descriptions and notes.<a href="/media/library.png">Full size ↗</a></figcaption>
+            </figure>
+            <figure id="panel-detail" role="tabpanel" aria-labelledby="tab-detail" hidden>
+              <a href="/media/detail.png"><img src="/media/detail.png" width="1344" height="720" loading="lazy" alt="Full preview of Harbor Goods with its working directory, invoice script path, command and notes" /></a>
+              <figcaption>Tab reveals the absolute paths and exact command.<a href="/media/detail.png">Full size ↗</a></figcaption>
+            </figure>
+          </div>
+          <noscript><a href="/media/library.png">Library screenshot</a> · <a href="/media/detail.png">Full preview screenshot</a></noscript>
+          <ol id="how" class="steps">
+            <li><h3>Save a reference</h3><p>Run <code>lacish add</code> from a project. Your file stays put. Edits take effect on the next run.</p></li>
+            <li><h3>Search by purpose</h3><p>Open <code>lacish</code> and type a few letters. Use the arrow keys to compare matches side by side with their details.</p></li>
+            <li><h3>Run in place</h3><p>Press <kbd>Enter</kbd>. The script inherits your terminal and runs in the saved folder without moving your shell.</p></li>
+          </ol>
+          <a class="inline-link" href="/docs/library/">Explore the library and keyboard shortcuts →</a>
+        </div>
+      </section>
+
+      <section class="agent-section" id="agents" aria-labelledby="agents-title">
+        <div class="section-wrap agent-inner">
+          <div>
+            <p class="eyebrow">For AI coding agents</p>
+            <h2 id="agents-title">Leave a note for <em>next time.</em></h2>
+            <p>Keep context on the entry, not in a chat thread. An agent can look up the same scripts you use without reading your shell history.</p>
+            <p>Use the CLI with a full entry ID in <code>$id</code>. The optional MCP server can search and inspect entries. Notes are opt-in. MCP cannot run scripts.</p>
+            <a class="inline-link" href="/docs/agents/">Set up Claude Code or Codex →</a>
+          </div>
+          <ol class="agent-actions">
+            <li><h3>Note</h3><p>Append a reminder to a reviewed entry.</p><pre><code>lacish note "$id" "Check wholesale invoices" --append</code></pre></li>
+            <li><h3>Recall</h3><p>Search by purpose, then inspect the exact match.</p><pre><code>lacish search wholesale --json
+lacish show "$id" --json</code></pre></li>
+            <li><h3>Run</h3><p>Preview first. Only after approval, use <code>lacish run "$id"</code> in a permitted shell.</p><pre><code>lacish run "$id" --dry-run --json</code></pre></li>
+          </ol>
+        </div>
+      </section>
+      <section class="closing section-wrap">
+        <div><p class="eyebrow">No account · No shell hooks · No sync</p><h2>Start with <em>one script.</em></h2></div>
+        <div class="hero-actions"><a class="button button-primary" href="#install">Install Lacish ↑</a><a class="text-link" href="/docs/">Read the docs →</a></div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <a class="brand" href="/" aria-label="Lacish home"><img src="/logo.svg" width="30" height="30" alt="" /><span>lacish<span class="brand-period">.</span></span></a>
+      <nav aria-label="Footer"><a href="/docs/install/">Install</a><a href="/docs/cli/">CLI</a><a href="https://github.com/0xskars/lacish">GitHub ↗</a></nav>
+      <a class="footer-license" href="https://github.com/0xskars/lacish/blob/main/LICENSE">MIT license</a>
+    </footer>
+  </body>
+</html>

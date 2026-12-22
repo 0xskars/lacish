@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest a focused improvement to Lacish.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Lacish is a local script drawer with no account, cloud service, or shell hooks. Please avoid proposing or sharing secrets, private data, or script contents.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the task or friction, not just a proposed implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would help?
+      description: Explain the behavior you would expect and how you would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional context about existing workflows or trade-offs.
+    validations:
+      required: false

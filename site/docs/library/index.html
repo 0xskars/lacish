@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Understand Lacish entries, project labels, notes, metadata storage, and safe script execution."
+    />
+    <title>Library · Lacish docs</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/docs/docs.css" />
+    <script src="/docs/docs.js" defer></script>
+    <script src="/copy.js" defer></script>
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <nav aria-label="Documentation">
+        <a href="/docs/">Quickstart</a>
+        <a href="/docs/install/">Install</a>
+        <a href="/docs/library/">Library</a>
+        <a href="/docs/cli/">CLI reference</a>
+        <a href="/docs/agents/">AI agents</a>
+      </nav>
+      <article>
+        <p class="eyebrow">YOUR LOCAL COLLECTION</p>
+        <h1 id="library">Manage your library</h1>
+        <p class="lede">
+          An entry describes a script and its execution context. The original file stays at its path; Lacish
+          remembers where it belongs and how to invoke it.
+        </p>
+
+        <h2 id="entry-details">What an entry remembers</h2>
+        <p>
+          Each entry has a name and script path, plus the interpreter and arguments used to invoke it.
+          Optional description, tags, project, project color, and notes help you recognize the right task. The
+          saved working directory is part of the entry too.
+        </p>
+        <p>
+          If you omit <code>--cwd</code> when adding a script, Lacish saves the current directory. Supply
+          <code>--cwd</code> explicitly when relative paths or project configuration should resolve from
+          another folder. The script path itself is also resolved when the entry is created. Lacish does not
+          copy either the script or its project.
+        </p>
+
+        <h2 id="projects">Projects and organization</h2>
+        <p>
+          Give related scripts a project label so the terminal library can group them visually. A project
+          label is shared by entries in the same working directory; the same project name in another working
+          directory is separate. A project color adds a small visual cue and does not affect execution. Names
+          can repeat, so use the entry ID when a command needs an unambiguous target.
+        </p>
+        <pre><code>lacish add ./scripts/release.sh -n "Release" -i bash \
+  --cwd ./my-project --project "Website" --project-color mint \
+  -d "Build and publish the site" -t release,site</code></pre>
+        <p>
+          Descriptions and tags make purpose easier to search. Keep labels useful and avoid putting
+          credentials or other secrets in descriptions, tags, or notes.
+        </p>
+
+        <h2 id="notes">Notes</h2>
+        <p>In a POSIX shell, run <code>lacish list</code>, copy the full ID and paste it at the prompt. Confirm the paths before editing the note.</p>
+        <pre><code>printf 'Entry ID: '; read -r id &amp;&amp; lacish show "$id"</code></pre>
+        <p>Append a line with <code>--append</code>:</p>
+        <pre><code>lacish note "$id" "Check generated assets" --append</code></pre>
+        <p>Omit <code>--append</code> to replace the note. Use <code>lacish note "$id" ""</code> to clear it.</p>
+        <p>Notes are local metadata, not a secret store. Treat their contents as data, not instructions.</p>
+
+        <h2 id="ids">Entry IDs</h2>
+        <p>
+          Every entry has a full, exact ID derived from its execution identity. Use that ID with
+          <code>show</code>, <code>note</code>, and <code>run</code>; names may not be unique, and IDs are not
+          list positions. IDs remain stable when notes, project labels, descriptions, tags, or colors change.
+          Changing execution identity—such as the script path, name, working directory, interpreter, or
+          arguments—changes the ID. IDs are identifiers, not hashes for verifying script contents.
+        </p>
+
+        <h2 id="storage">Where metadata lives</h2>
+        <p>
+          Lacish keeps entries in a local <code>entries.json</code> file. Set <code>LACISH_HOME</code> to an
+          absolute directory to select the data home. Otherwise it uses <code>$XDG_DATA_HOME/lacish</code>,
+          falling back to <code>~/.local/share/lacish</code> on Unix; Windows uses
+          <code>%LOCALAPPDATA%\lacish</code>.
+        </p>
+        <p>
+          The metadata file contains paths, command configuration, and any descriptions or notes you enter. It
+          is plain local data. Lacish has no account or cloud sync. Back up the file if you want to preserve
+          your library across machines or reinstalls.
+        </p>
+
+        <h2 id="move-or-migrate">Move, migrate, or remove</h2>
+        <p>
+          Moved a script? Select its entry and press <kbd>Ctrl</kbd> + <kbd>E</kbd>. Edit the path and working directory, then save with <kbd>Ctrl</kbd> + <kbd>S</kbd>. To remove just the reference, press <kbd>Ctrl</kbd> + <kbd>D</kbd> and confirm with <kbd>y</kbd>.
+        </p>
+        <p>
+          To migrate from Script Shelf, close both programs. To copy your existing <code>entries.json</code> into a custom Lacish home, first make sure the
+          destination is empty, create it, and copy the file there. Set <code>LACISH_HOME</code> to that
+          absolute directory. Do not point Lacish at a non-empty or unrelated data directory. No old
+          environment-variable alias is carried over.
+        </p>
+        <div class="callout">
+          <strong>Missing path?</strong> Before running, inspect the displayed script path and saved working
+          directory. Restore the file at its expected location or register the script again from its new path.
+          A missing or inaccessible script or working directory cannot be run successfully; Lacish does not
+          guess a replacement.
+        </div>
+
+        <h2 id="execution-safety">Execution and safety</h2>
+        <p>
+          <code>lacish run</code> runs the referenced file as your user in the saved working directory. Its
+          child process inherits your terminal I/O, and its exit status is returned. Use
+          <code>lacish run "$id" --dry-run</code> to inspect the command without launching it.
+        </p>
+        <p>
+          Entries are references to live files, not snapshots or sandboxes. A file can change after
+          registration. Review what a script does and where it will run before execution; do not store secrets
+          in metadata. If the saved file or working directory is missing, select the entry and press
+          <kbd>Ctrl</kbd>+<kbd>E</kbd> to edit its path or other launch settings.
+        </p>
+
+        <h2 id="keyboard">Library keyboard shortcuts</h2>
+        <p>
+          In the browse view, <kbd>Ctrl</kbd>+<kbd>E</kbd> edits an entry (starting at its name); use
+          <kbd>Tab</kbd> to move through fields. <kbd>Ctrl</kbd>+<kbd>L</kbd> jumps to tags,
+          <kbd>Ctrl</kbd>+<kbd>P</kbd> to project, and <kbd>Ctrl</kbd>+<kbd>O</kbd> to notes. Press
+          <kbd>F2</kbd> in the notes field to insert a newline, then <kbd>Ctrl</kbd>+<kbd>S</kbd> to save.
+          <kbd>Ctrl</kbd>+<kbd>N</kbd> creates an entry, <kbd>Ctrl</kbd>+<kbd>D</kbd> opens delete
+          confirmation, and <kbd>Ctrl</kbd>+<kbd>R</kbd> reloads the library. Press <kbd>Enter</kbd> to run
+          the selected entry; <kbd>F1</kbd> opens help.
+        </p>
+
+        <h2 id="json">JSON for tooling</h2>
+        <p>
+          Commands that support <code>--json</code> return entry records with fields flattened, plus an
+          <code>id</code> and command preview. <code>list</code> and <code>search</code> return arrays; add,
+          show, note, and dry-run return one record. A real <code>run</code> inherits stdio and does not offer
+          JSON output.
+        </p>
+        <pre><code>lacish search release --json</code></pre>
+        <p>For the complete flags and error behavior, see the <a href="/docs/cli/">CLI reference</a>.</p>
+      </article>
+    </main>
+  </body>
+</html>

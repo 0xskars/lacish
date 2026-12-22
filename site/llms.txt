@@ -1,0 +1,17 @@
+# Lacish
+
+Lacish is a local drawer for scripts: find them by purpose, see their project context, and run the original file from its saved working directory. It has no account, cloud service, or shell hooks. Local execution is not a sandbox.
+
+## Canonical documentation
+
+- [Quickstart](https://lacish.raffless.tech/docs/): install and start using Lacish.
+- [Installation](https://lacish.raffless.tech/docs/install/): supported install methods and platform details.
+- [Script library](https://lacish.raffless.tech/docs/library/): how entries, projects, and local storage work.
+- [CLI reference](https://lacish.raffless.tech/docs/cli/): add, search, inspect, annotate, preview, and run scripts.
+- [AI agents](https://lacish.raffless.tech/docs/agents/): stdio MCP setup and safe agent workflows.
+
+## Project
+
+- [Source repository](https://github.com/0xskars/lacish)
+- [Install on Unix](https://lacish.raffless.tech/install.sh)
+- [Install on Windows PowerShell](https://lacish.raffless.tech/install.ps1)

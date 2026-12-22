@@ -1,0 +1,12 @@
+{
+  "name": "lacish",
+  "compatibility_date": "2026-12-22",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "lacish.raffless.tech", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "404-page"
+  }
+}

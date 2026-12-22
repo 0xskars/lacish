@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CLI reference · Lacish docs</title>
+    <meta name="description" content="Lacish CLI commands, options, exact IDs, JSON output and dry runs." />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/docs/docs.css" />
+    <script src="/docs/docs.js" defer></script>
+    <script src="/copy.js" defer></script>
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <nav aria-label="Documentation">
+        <a href="/docs/">Quickstart</a>
+        <a href="/docs/install/">Install</a>
+        <a href="/docs/library/">Library</a>
+        <a href="/docs/cli/">CLI reference</a>
+        <a href="/docs/agents/">AI agents</a>
+      </nav>
+      <article>
+        <p class="eyebrow">REFERENCE</p>
+        <h1 id="cli-reference">CLI reference</h1>
+        <p class="lede">Run <code>lacish</code> to open the library. Use subcommands to work from your shell or read records as JSON.</p>
+        <h2 id="commands">Commands</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Command</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>lacish</code></td>
+              <td>Open the two-pane interactive library.</td>
+            </tr>
+            <tr>
+              <td><code>lacish add</code></td>
+              <td>Register a script path and its execution context.</td>
+            </tr>
+            <tr>
+              <td><code>lacish list</code>, <code>lacish search</code></td>
+              <td>Browse entries or search their names, descriptions, tags, and project labels.</td>
+            </tr>
+            <tr>
+              <td><code>lacish show</code>, <code>lacish note</code></td>
+              <td>Inspect one exact entry or update its private local note.</td>
+            </tr>
+            <tr>
+              <td><code>lacish run</code></td>
+              <td>Preview or run one exact entry.</td>
+            </tr>
+            <tr>
+              <td><code>lacish mcp</code></td>
+              <td>Serve library tools over stdio for an AI client.</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2 id="add">Add a script</h2>
+        <pre><code>lacish add ./scripts/rebuild.sh -n "Rebuild assets" -i bash \
+  --cwd "$PWD" -d "Regenerate the checked-out project's assets" \
+  -t build,assets --project storefront -- ./ --production</code></pre>
+        <p>
+          Lacish stores the original script path; it does not copy the file. By default, the current directory
+          is saved as the working directory. Set <code>--cwd</code> explicitly when that context matters.
+          Everything after <code>--</code> is passed to the script as arguments.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Option</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>-n, --name</code></td>
+              <td>Required human-readable entry name. Duplicate names are allowed.</td>
+            </tr>
+            <tr>
+              <td><code>-i, --interpreter</code></td>
+              <td>One program name or path. Omit to run an executable file directly.</td>
+            </tr>
+            <tr>
+              <td><code>--cwd</code></td>
+              <td>Working directory saved for future runs; defaults to the current directory.</td>
+            </tr>
+            <tr>
+              <td><code>-d, --description</code></td>
+              <td>Purpose and useful context for finding the entry.</td>
+            </tr>
+            <tr>
+              <td><code>-t, --tags</code></td>
+              <td>Comma-separated search tags.</td>
+            </tr>
+            <tr>
+              <td><code>--project</code>, <code>--project-color</code></td>
+              <td>Optional project grouping and its color.</td>
+            </tr>
+            <tr>
+              <td><code>--notes</code></td>
+              <td>Initial local note.</td>
+            </tr>
+            <tr>
+              <td><code>--json</code></td>
+              <td>Print the resulting entry as JSON.</td>
+            </tr>
+          </tbody>
+        </table>
+        <h2 id="inspect-and-search">Inspect and search</h2>
+        <pre><code>lacish list
+lacish search "rebuild assets"
+lacish search storefront --json</code></pre>
+        <p>In a POSIX shell, paste the full ID from a matching record at the prompt. Keep the same shell open for the next examples.</p>
+        <pre><code>printf 'Entry ID: '; read -r id &amp;&amp; lacish show "$id" --json</code></pre>
+        <p><code>list</code> and <code>search</code> with <code>--json</code> return arrays. <code>add</code>, <code>show</code>, <code>note</code> and a dry run return one record with the entry fields, <code>id</code> and <code>command</code>.</p>
+        <h2 id="notes">Notes</h2>
+        <pre><code>lacish note "$id" "Verified after migration" --append</code></pre>
+        <p>
+          A note replaces the previous note by default. <code>--append</code> adds a newline and the supplied
+          text; an empty replacement clears the note. Notes are local plaintext metadata, not a secret store.
+        </p>
+        <h2 id="preview-and-run">Preview and run</h2>
+        <pre><code>lacish run "$id" --dry-run --json</code></pre>
+        <p>After reviewing and approving the command, run it separately:</p>
+        <pre><code>lacish run "$id"</code></pre>
+        <p>
+          A dry run prints the resolved command and working directory without starting the script. A real run
+          inherits the terminal's standard streams and returns the child's exit status. Check the entry and
+          preview before running it.
+        </p>
+        <div class="callout">
+          <strong>Local execution is not a sandbox.</strong> Lacish runs the referenced file with your user
+          permissions from its saved working directory. Review the script and target project before execution.
+        </div>
+        <h2 id="storage-and-exit-behavior">Storage and exit behavior</h2>
+        <p>
+          Entries are stored locally in <code>entries.json</code>. Set <code>LACISH_HOME</code> to an absolute
+          directory to choose its location. Otherwise Lacish uses
+          <code>$XDG_DATA_HOME/lacish/entries.json</code> when configured, or
+          <code>~/.local/share/lacish/entries.json</code> on Unix; Windows uses
+          <code>%LOCALAPPDATA%\lacish\entries.json</code>. To migrate an existing library, copy its
+          <code>entries.json</code> into the intended Lacish data location while Lacish is not running. Lacish
+          has no account or cloud sync.
+        </p>
+        <p>
+          CLI errors are reported on stderr with a non-zero exit status. Run
+          <code>lacish &lt;command&gt; --help</code> for command-specific usage.
+        </p>
+      </article>
+    </main>
+  </body>
+</html>

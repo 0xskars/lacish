@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Save your first script, check its working directory and run it from another folder with Lacish." />
+    <title>Quickstart · Lacish docs</title>
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/docs/docs.css" />
+    <script src="/docs/docs.js" defer></script>
+    <script src="/copy.js" defer></script>
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <nav aria-label="Documentation">
+        <a href="/docs/">Quickstart</a>
+        <a href="/docs/install/">Install</a>
+        <a href="/docs/library/">Library</a>
+        <a href="/docs/cli/">CLI reference</a>
+        <a href="/docs/agents/">AI agents</a>
+      </nav>
+      <article>
+        <p class="eyebrow">GET STARTED</p>
+        <h1 id="quickstart">Run your first script</h1>
+        <p class="lede">Save a script from one folder. Open Lacish from another. The script still runs in the folder you saved.</p>
+        <h2 id="install">Install</h2>
+        <p>On macOS or Linux, run:</p>
+        <pre><code>curl -fsSL https://lacish.raffless.tech/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"</code></pre>
+        <p>On Windows, use PowerShell:</p>
+        <pre><code>irm https://lacish.raffless.tech/install.ps1 | iex</code></pre>
+        <p>Check with <code>lacish --version</code>. If the command isn’t on your PATH, see <a href="/docs/install/">installation and setup</a>.</p>
+        <h2 id="save-a-script">Save a script</h2>
+        <p>From a project directory, substitute the path to a shell script you trust:</p>
+        <pre><code>lacish add ./scripts/check.sh -n "Check project" -i sh</code></pre>
+        <p>For a PowerShell script, use <code>-i pwsh</code> with PowerShell 7, or <code>-i powershell.exe</code> with Windows PowerShell. Use <code>--cwd</code> to save a different working directory. Both paths resolve relative to where you run <code>add</code>.</p>
+        <h3 id="try-it">No script handy? Try a temporary library</h3>
+        <p>Paste this block into a macOS or Linux shell. It creates a temporary script and library in a subshell, then cleans up both when you exit.</p>
+        <pre><code>(
+  set -eu
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  export LACISH_HOME="$tmp/library"
+  mkdir "$tmp/project"
+  cd "$tmp/project"
+  printf '%s\n' 'echo "Hello from $PWD"' &gt; hello.sh
+  lacish add ./hello.sh -n "Hello project" -i sh
+  cd "$tmp"
+  lacish
+)</code></pre>
+        <h2 id="find-and-run">Find and run</h2>
+        <ol>
+          <li>Open <code>lacish</code> from another folder. The temporary example does this for you.</li>
+          <li>Type <strong>project</strong>. Use <kbd>↑</kbd> and <kbd>↓</kbd> to select the right entry.</li>
+          <li>Press <kbd>Tab</kbd> to inspect the absolute paths and exact command. Press <kbd>Tab</kbd> again to return.</li>
+          <li>Press <kbd>Enter</kbd> to run. The example prints <strong>Hello from</strong> and a path ending in <code>/project</code>. Press <kbd>Enter</kbd> to return to the library.</li>
+        </ol>
+        <div class="callout"><strong>Review the live file first.</strong> Lacish saves a reference, not a copy. It runs the current file with your permissions, without a sandbox.</div>
+        <h2 id="keyboard">Keyboard</h2>
+        <p><kbd>F1</kbd> opens help. <kbd>Esc</kbd> closes the preview, clears the search, or quits when the search is empty. Use <kbd>Ctrl</kbd> + <kbd>N</kbd> to add another entry.</p>
+        <h2 id="next">Next steps</h2>
+        <ul>
+          <li><a href="/docs/library/">Organize projects, edit notes and fix moved paths</a></li>
+          <li><a href="/docs/cli/">Search or preview a run from the CLI</a></li>
+          <li><a href="/docs/agents/">Give an agent read-only access over MCP</a></li>
+        </ul>
+      </article>
+    </main>
+  </body>
+</html>
